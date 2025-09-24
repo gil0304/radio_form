@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>会話一覧</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <h1>保存された会話</h1>
+  <a href="/">新しい質問をする</a>
+  <hr>
+
+  <% @conversations.each do |c| %>
+    <div class="conversation">
+      <h3>質問:</h3>
+      <p><%= c.prompt %></p>
+      <h4>解答:</h4>
+      <p><%= c.response %></p>
+      <button class="speak-button" data-id="<%= c.id %>">この解答を読み上げる</button>
+    </div>
+    <hr>
+  <% end %>
+
+  <script>
+    document.querySelectorAll('.speak-button').forEach(button => {
+      button.addEventListener('click', async (event) => {
+        const conversationId = event.target.dataset.id;
+        event.target.textContent = '読み上げ中...';
+        event.target.disabled = true;
+
+        try {
+          const response = await fetch(`/speak/${conversationId}`, {
+            method: 'POST'
+          });
+
+          if (!response.ok) {
+            throw new Error('音声の生成に失敗しました。');
+          }
+
+          const data = await response.json();
+          const audio = new Audio(data.audio_content);
+          audio.play();
+
+          audio.onended = () => {
+            event.target.textContent = 'この解答を読み上げる';
+            event.target.disabled = false;
+          };
+
+        } catch (error) {
+          console.error(error);
+          alert(error.message);
+          event.target.textContent = 'この解答を読み上げる';
+          event.target.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
